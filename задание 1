@@ -1,0 +1,52 @@
+import json
+import os
+from datetime import datetime
+
+FILE_PATH = 'notes.json'
+
+def load_notes():
+    if os.path.exists(FILE_PATH):
+        with open(FILE_PATH, 'r') as file:
+            return json.load(file)
+    return []
+
+def save_notes(notes):
+    with open(FILE_PATH, 'w') as file:
+        json.dump(notes, file)
+
+def save_log(func):
+    def wrapper(*args, **kwargs):
+        result = func(*args, **kwargs)
+        note_id = args[1] if len(args) > 1 else None
+        action = func.__name__
+        log_message = f"{datetime.now()} - {action} - ID: {note_id}\n"
+        with open('log.txt', 'a') as log_file:
+            log_file.write(log_message)
+        return result
+    return wrapper
+
+@save_log
+def add_note(title, text):
+    notes = load_notes()
+    note_id = len(notes) + 1
+    notes.append({'id': note_id, 'title': title, 'text': text})
+    save_notes(notes)
+
+@save_log
+def get_note(note_id):
+    notes = load_notes()
+    for note in notes:
+        if note['id'] == note_id:
+            return note
+    return None
+
+@save_log
+def delete_note(note_id):
+    notes = load_notes()
+    notes = [note for note in notes if note['id'] != note_id]
+    save_notes(notes)
+
+add_note("Первая заметка", "Это текст первой заметки.")
+note = get_note(1)
+print(note)  # Вывод заметки с ID 1
+delete_note(1)
